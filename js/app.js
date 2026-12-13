@@ -19,7 +19,7 @@ import { filterBarHtml, filterCountriesByRegion, sortCountries } from './feature
 import { detailHtml } from './feature-detail.js';
 import { loadFavorites, saveFavorites, toggleFavorite, statsHtml } from './feature-favorites.js';
 import { createFlagGlobe, centroid } from './feature-globe.js';
-import { compareHtml } from './feature-compare.js';
+import { compareHtml, matchCountry } from './feature-compare.js';
 import { REGION_CENTERS } from './country-coordinates.js';
 import { explorerHtml, bindExplorer } from './feature-explorer.js';
 import { flagImageUrl, formatNumber, escapeHtml, computeStats } from './utils.js';
@@ -61,6 +61,7 @@ const state = {
 };
 
 let allCountries = null;
+let allCountriesPromise = null;
 let allCountriesError = '';
 let globe = null;
 let globeReady = false;
@@ -254,7 +255,8 @@ function hideGlobeCard() {
 }
 
 function loadAllCountries() {
-  fetchAllCountries()
+  if (allCountriesPromise) return allCountriesPromise;
+  allCountriesPromise = fetchAllCountries()
     .then((list) => {
       allCountries = list;
       allCountriesError = '';
@@ -263,13 +265,17 @@ function loadAllCountries() {
       if (state.viewMode === 'compare') renderCompareUI();
       if (state.viewMode === 'explorer') renderExplorer();
       if (state.viewMode === 'list') renderUI();
+      return list;
     })
-    .catch(() => {
+    .catch((err) => {
+      allCountriesPromise = null;
       allCountries = null;
       allCountriesError = 'Periksa koneksi atau API key, lalu muat ulang halaman.';
       if (state.viewMode === 'explorer') renderExplorer();
       if (state.viewMode === 'list') renderUI();
+      throw err;
     });
+  return allCountriesPromise;
 }
 
 // --- Filter & sorting (Fitur 2) ------------------------------------------
@@ -367,47 +373,68 @@ function attachFilterEvents() {
 }
 
 // --- Bandingkan 2 Negara (Fitur Compare) ---------------------------------
+async function selectComparePair(keyA, keyB) {
+  state.compareKeyA = keyA || '';
+  state.compareKeyB = keyB || '';
+
+  if (!keyA) state.compareCountryA = null;
+  if (!keyB) state.compareCountryB = null;
+
+  if (!keyA && !keyB) {
+    renderCompareUI();
+    return;
+  }
+
+  setStatus('Memuat data perbandingan negara…');
+  try {
+    const [detailA, detailB] = await Promise.all([
+      keyA ? fetchCountryDetail(keyA) : Promise.resolve(null),
+      keyB ? fetchCountryDetail(keyB) : Promise.resolve(null),
+    ]);
+    state.compareCountryA = detailA;
+    state.compareCountryB = detailB;
+    setStatus('');
+    renderCompareUI();
+  } catch (err) {
+    setStatus(`Gagal memuat data negara: ${err.message}`, true);
+  }
+}
+
+async function selectCompareCountry(slot, key) {
+  if (slot === 'A') {
+    await selectComparePair(key, state.compareKeyB);
+  } else {
+    await selectComparePair(state.compareKeyA, key);
+  }
+}
+
 async function openCompareView() {
-  if (!allCountries) {
-    setStatus('Memuat daftar negara untuk perbandingan…');
+  if (!allCountries || allCountries.length <= 24) {
+    setStatus('Memuat semua daftar negara untuk perbandingan…');
     try {
-      allCountries = await fetchAllCountries();
+      allCountries = await loadAllCountries();
       setStatus('');
     } catch {
       allCountries = state.countries;
       setStatus('');
     }
   }
+
+  const list = allCountries && allCountries.length > 0 ? allCountries : state.countries;
+  if (!state.compareKeyA && !state.compareKeyB && list.length >= 2) {
+    const first = matchCountry(list, ['IDN', 'ID'], ['Indonesia']) || list[0];
+    const second =
+      matchCountry(list, ['MYS', 'MY'], ['Malaysia']) ||
+      list.find((c) => c !== first) ||
+      list[1];
+    const keyA = first.detailKey || first.alpha3 || first.name;
+    const keyB = second.detailKey || second.alpha3 || second.name;
+    showView('compare');
+    await selectComparePair(keyA, keyB);
+    return;
+  }
+
   showView('compare');
-}
-
-async function selectCompareCountry(slot, key) {
-  if (slot === 'A') {
-    state.compareKeyA = key;
-    if (!key) {
-      state.compareCountryA = null;
-      renderCompareUI();
-      return;
-    }
-  } else {
-    state.compareKeyB = key;
-    if (!key) {
-      state.compareCountryB = null;
-      renderCompareUI();
-      return;
-    }
-  }
-
-  setStatus(`Memuat data detail (${key})…`);
-  try {
-    const detail = await fetchCountryDetail(key);
-    if (slot === 'A') state.compareCountryA = detail;
-    else state.compareCountryB = detail;
-    setStatus('');
-    renderCompareUI();
-  } catch (err) {
-    setStatus(`Gagal memuat data negara: ${err.message}`, true);
-  }
 }
 
 function renderCompareUI() {
@@ -429,15 +456,106 @@ function renderCompareUI() {
     });
   }
 
-  const selectA = document.getElementById('compare-select-a');
-  if (selectA) {
-    selectA.addEventListener('change', (e) => selectCompareCountry('A', e.target.value));
+  // Custom Searchable Picker (Negara 1 & Negara 2)
+  const closeAllMenus = () => {
+    detailView.querySelectorAll('.cmp-picker-menu').forEach((menu) => {
+      menu.hidden = true;
+    });
+    detailView.querySelectorAll('.cmp-picker-trigger').forEach((btn) => {
+      btn.setAttribute('aria-expanded', 'false');
+    });
+  };
+
+  detailView.querySelectorAll('.cmp-picker-trigger').forEach((trigger) => {
+    trigger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const slot = trigger.getAttribute('data-trigger-slot');
+      const menu = document.getElementById(`cmp-menu-${slot}`);
+      if (!menu) return;
+      const willOpen = menu.hidden;
+      closeAllMenus();
+      if (willOpen) {
+        menu.hidden = false;
+        trigger.setAttribute('aria-expanded', 'true');
+        const searchInput = menu.querySelector('.cmp-picker-search');
+        if (searchInput) {
+          searchInput.value = '';
+          menu.querySelectorAll('.cmp-opt-item').forEach((item) => {
+            item.hidden = false;
+          });
+          searchInput.focus();
+        }
+      }
+    });
+  });
+
+  detailView.querySelectorAll('.cmp-picker-menu').forEach((menu) => {
+    menu.addEventListener('click', (e) => e.stopPropagation());
+  });
+
+  detailView.querySelectorAll('.cmp-picker-search').forEach((input) => {
+    input.addEventListener('input', () => {
+      const slot = input.getAttribute('data-search-slot');
+      const q = input.value.trim().toLowerCase();
+      const menu = document.getElementById(`cmp-menu-${slot}`);
+      if (!menu) return;
+      menu.querySelectorAll('.cmp-opt-item').forEach((item) => {
+        const hay = item.getAttribute('data-search') || '';
+        item.hidden = q !== '' && !hay.includes(q);
+      });
+    });
+  });
+
+  detailView.querySelectorAll('.cmp-opt-item').forEach((item) => {
+    item.addEventListener('click', () => {
+      const slot = item.getAttribute('data-slot');
+      const key = item.getAttribute('data-key');
+      closeAllMenus();
+      selectCompareCountry(slot, key);
+    });
+  });
+
+  document.addEventListener('click', closeAllMenus, { once: true });
+
+  // Tombol Swap
+  const swapBtn = document.getElementById('compare-swap-btn');
+  if (swapBtn) {
+    swapBtn.addEventListener('click', () => {
+      [state.compareKeyA, state.compareKeyB] = [state.compareKeyB, state.compareKeyA];
+      [state.compareCountryA, state.compareCountryB] = [state.compareCountryB, state.compareCountryA];
+      renderCompareUI();
+    });
   }
 
-  const selectB = document.getElementById('compare-select-b');
-  if (selectB) {
-    selectB.addEventListener('change', (e) => selectCompareCountry('B', e.target.value));
+  // Tombol Reset
+  const resetBtn = document.getElementById('compare-reset-btn');
+  if (resetBtn) {
+    resetBtn.addEventListener('click', () => {
+      selectComparePair('', '');
+    });
   }
+
+  // Tombol Acak
+  const randomBtn = document.getElementById('compare-random-btn');
+  if (randomBtn && list.length >= 2) {
+    randomBtn.addEventListener('click', () => {
+      const idxA = Math.floor(Math.random() * list.length);
+      let idxB = Math.floor(Math.random() * list.length);
+      while (idxB === idxA) idxB = Math.floor(Math.random() * list.length);
+      const keyA = list[idxA].detailKey || list[idxA].alpha3 || list[idxA].name;
+      const keyB = list[idxB].detailKey || list[idxB].alpha3 || list[idxB].name;
+      selectComparePair(keyA, keyB);
+    });
+  }
+
+  // Tombol Coba Cepat (Preset)
+  detailView.querySelectorAll('.cmp-chip-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const keyA = btn.getAttribute('data-key-a');
+      const keyB = btn.getAttribute('data-key-b');
+      if (keyA && keyB) selectComparePair(keyA, keyB);
+    });
+  });
 }
 
 // --- Kartu negara (Fitur 4: tombol favorit) ------------------------------
