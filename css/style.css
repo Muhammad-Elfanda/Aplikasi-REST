@@ -10,10 +10,6 @@ body {
 a { color: #0b5fff; }
 .site-header, .site-footer { text-align: center; padding: 1.5rem 1rem; }
 .site-header { padding: 1rem 1rem 0.25rem; }
-/* Navigasi sebagai Tabs shadcn (varian default, ukuran md) — diadaptasi ke
-   CSS polos karena proyek ini vanilla (bukan React/shadcn/Tailwind):
-   wadah abu-abu muda + padding, tab aktif = pil putih + bayangan halus,
-   tab nonaktif = teks abu-abu. */
 .site-nav {
   display: inline-flex; align-items: center; gap: 2px;
   background: #f1f5f9; padding: 4px; border-radius: 8px;
@@ -359,6 +355,7 @@ table.facts tr:last-child th, table.facts tr:last-child td { border-bottom: none
     justify-content: center;
   }
 }
+
 /* ==========================================================================
    Fitur 4: tombol favorit di kartu (Ahmad Fajar Permadi)
    ========================================================================== */
@@ -382,7 +379,6 @@ table.facts tr:last-child th, table.facts tr:last-child td { border-bottom: none
   position: relative; width: min(680px, 100%); aspect-ratio: 1 / 1;
   margin: 0 auto; outline: none;
 }
-/* overflow hidden: saat globe di-zoom, bagian yang keluar viewport terpotong. */
 .globe-root { position: relative; width: 100%; height: 100%; overflow: hidden; }
 .globe-canvas-host {
   position: absolute; inset: 0; cursor: grab; opacity: 0;
@@ -426,13 +422,10 @@ table.facts tr:last-child th, table.facts tr:last-child td { border-bottom: none
 .globe-card-fav { margin-left: auto; color: #d9a400; font-size: 1.05rem; }
 .globe-card-meta { margin: 0.3rem 0 0; font-size: 0.88rem; color: #55606e; }
 .globe-card-hint { margin: 0.45rem 0 0; font-size: 0.8rem; color: #7a8593; font-style: italic; }
-/* Slot filter: bar ramping di atas globe (bukan panel menutupi globe).
-   Slot daftar memakai gaya yang sama supaya konsisten. */
 .globe-filter-slot, #list-filter-slot { margin: 0 auto 0.75rem; }
 .globe-filter-slot:empty, #list-filter-slot:empty { display: none; }
 .filter-bar--sub { margin-top: 0.5rem; }
 
-/* Kontrol zoom globe (gulir / tombol / keyboard + - 0). */
 .globe-zoom {
   position: absolute; right: 0.75rem; bottom: 0.75rem; z-index: 6;
   display: flex; align-items: center; gap: 0.15rem;
@@ -453,4 +446,584 @@ table.facts tr:last-child th, table.facts tr:last-child td { border-bottom: none
 
 @media (max-width: 560px) {
   .globe-card { width: 190px; }
+}
+
+/* ==========================================================================
+   Bandingkan 2 Negara — Clean & Interactive (.cmp-*)
+   ========================================================================== */
+.cmp-container {
+  max-width: 1020px;
+  margin: 0 auto;
+  padding: 0.25rem 0 2.5rem;
+}
+
+.cmp-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.cmp-back {
+  display: inline-block;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #0b5fff;
+  text-decoration: none;
+  margin-bottom: 0.35rem;
+}
+
+.cmp-back:hover {
+  text-decoration: underline;
+}
+
+.cmp-title {
+  margin: 0;
+  font-size: 1.55rem;
+  font-weight: 700;
+  color: #1c2430;
+}
+
+.cmp-subtitle {
+  margin: 0.25rem 0 0;
+  font-size: 0.92rem;
+  color: #55606e;
+}
+
+.cmp-quick-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.cmp-btn {
+  padding: 0.45rem 0.9rem;
+  border-radius: 8px;
+  border: 1px solid #c3ccd6;
+  background: #ffffff;
+  color: #1c2430;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.cmp-btn:hover {
+  background: #f8fafc;
+  border-color: #0b5fff;
+  color: #0b5fff;
+}
+
+.cmp-btn--muted {
+  color: #55606e;
+}
+
+.cmp-presets {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 1rem;
+  font-size: 0.84rem;
+  color: #55606e;
+}
+
+.cmp-chip-btn {
+  padding: 0.34rem 0.78rem;
+  border-radius: 20px;
+  border: 1px solid #dde3e9;
+  background: #ffffff;
+  color: #1c2430;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.cmp-chip-btn:hover {
+  border-color: #0b5fff;
+  color: #0b5fff;
+  background: #eef5ff;
+}
+
+/* Custom Searchable Country Picker */
+.cmp-controls {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  gap: 0.75rem;
+  background: #ffffff;
+  border: 1px solid #dde3e9;
+  border-radius: 12px;
+  padding: 1rem 1.15rem;
+  margin-bottom: 1.25rem;
+}
+
+.cmp-picker {
+  position: relative;
+}
+
+.cmp-picker-caption {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #1c2430;
+  margin-bottom: 0.4rem;
+}
+
+.cmp-swatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.cmp-swatch.is-a { background: #0b5fff; }
+.cmp-swatch.is-b { background: #d9a400; }
+
+.cmp-picker-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.55rem 0.8rem;
+  border-radius: 10px;
+  border: 1px solid #c3ccd6;
+  background: #f8fafb;
+  color: #1c2430;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cmp-picker-trigger:hover {
+  border-color: #0b5fff;
+  background: #ffffff;
+}
+
+.cmp-picker-trigger[aria-expanded="true"] {
+  border-color: #0b5fff;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(11, 95, 255, 0.12);
+}
+
+.cmp-picker-flag {
+  width: 34px;
+  height: 23px;
+  object-fit: cover;
+  border-radius: 4px;
+  border: 1px solid #dde3e9;
+  flex-shrink: 0;
+}
+
+.cmp-picker-emoji {
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+.cmp-picker-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.cmp-picker-dot.is-a { background: #0b5fff; }
+.cmp-picker-dot.is-b { background: #d9a400; }
+
+.cmp-picker-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.cmp-picker-text strong {
+  font-size: 0.94rem;
+  color: #1c2430;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cmp-picker-text small {
+  font-size: 0.78rem;
+  color: #55606e;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cmp-picker-chevron {
+  color: #64748b;
+  font-size: 0.9rem;
+}
+
+.cmp-picker-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 25;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+  overflow: hidden;
+}
+
+.cmp-picker-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid #eef1f4;
+  background: #f8fafb;
+}
+
+.cmp-picker-search {
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 0.9rem;
+  color: #1c2430;
+}
+
+.cmp-picker-list {
+  max-height: 250px;
+  overflow-y: auto;
+  padding: 0.25rem;
+}
+
+.cmp-opt-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.5rem 0.6rem;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cmp-opt-item:hover {
+  background: #f1f5f9;
+}
+
+.cmp-opt-item.is-selected {
+  background: #eef5ff;
+}
+
+.cmp-opt-flag {
+  width: 28px;
+  height: 19px;
+  object-fit: cover;
+  border-radius: 3px;
+  border: 1px solid #dde3e9;
+  flex-shrink: 0;
+}
+
+.cmp-opt-emoji {
+  font-size: 1.15rem;
+}
+
+.cmp-opt-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.cmp-opt-info strong {
+  font-size: 0.88rem;
+  color: #1c2430;
+}
+
+.cmp-opt-info small {
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+.cmp-opt-check {
+  color: #0b5fff;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.cmp-swap {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  border: 1px solid #c3ccd6;
+  background: #ffffff;
+  color: #1c2430;
+  font-size: 1.15rem;
+  cursor: pointer;
+  transition: transform 0.2s ease, background 0.15s ease;
+}
+
+.cmp-swap:hover {
+  background: #f1f5f9;
+  border-color: #0b5fff;
+  color: #0b5fff;
+  transform: rotate(180deg);
+}
+
+/* 2 Column Cards */
+.cmp-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.1rem;
+}
+
+.cmp-card {
+  background: #ffffff;
+  border: 1px solid #dde3e9;
+  border-radius: 10px;
+  padding: 1.2rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.cmp-card--empty {
+  min-height: 240px;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border-style: dashed;
+  background: #f8fafb;
+}
+
+.cmp-empty-emoji {
+  font-size: 2rem;
+  margin-bottom: 0.4rem;
+}
+
+.cmp-empty-text {
+  margin: 0;
+  max-width: 260px;
+  font-size: 0.9rem;
+  color: #55606e;
+  line-height: 1.45;
+}
+
+.cmp-card-header {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #eef1f4;
+  margin-bottom: 0.85rem;
+}
+
+.cmp-flag {
+  width: 84px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid #dde3e9;
+  flex-shrink: 0;
+}
+
+.cmp-flag--emoji {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.2rem;
+  background: #f8fafb;
+}
+
+.cmp-meta-line {
+  display: flex;
+  gap: 0.35rem;
+  margin-bottom: 0.2rem;
+}
+
+.cmp-tag,
+.cmp-code {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.12rem 0.5rem;
+  border-radius: 6px;
+  background: #f1f5f9;
+  color: #55606e;
+}
+
+.cmp-card-title h3 {
+  margin: 0;
+  font-size: 1.22rem;
+  font-weight: 700;
+  color: #1c2430;
+}
+
+.cmp-official {
+  margin: 0.15rem 0 0;
+  font-size: 0.8rem;
+  color: #55606e;
+}
+
+.cmp-dl {
+  margin: 0 0 1rem;
+}
+
+.cmp-dl-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.52rem 0.5rem;
+  border-bottom: 1px solid #eef1f4;
+  border-radius: 6px;
+  font-size: 0.9rem;
+}
+
+.cmp-dl-row.is-higher {
+  background: #f0fdf4;
+}
+
+.cmp-dl-row dt {
+  color: #55606e;
+  white-space: nowrap;
+}
+
+.cmp-dl-row dd {
+  margin: 0;
+  font-weight: 600;
+  color: #1c2430;
+  text-align: right;
+}
+
+.cmp-dot {
+  color: #16a34a;
+  font-size: 0.72rem;
+  margin-left: 0.25rem;
+}
+
+.cmp-detail-link {
+  margin-top: auto;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #0b5fff;
+  text-decoration: none;
+  padding-top: 0.25rem;
+}
+
+.cmp-detail-link:hover {
+  text-decoration: underline;
+}
+
+.cmp-summary {
+  margin-top: 1.15rem;
+  background: #ffffff;
+  border: 1px solid #dde3e9;
+  border-radius: 10px;
+  padding: 1.2rem;
+}
+
+.cmp-summary-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.cmp-summary-head h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #1c2430;
+}
+
+.cmp-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.82rem;
+  color: #55606e;
+}
+
+.cmp-legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.cmp-legend .dot-a { background: #0b5fff; }
+.cmp-legend .dot-b { background: #d9a400; margin-left: 0.4rem; }
+
+.cmp-meters {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.cmp-meter-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.88rem;
+  margin-bottom: 0.35rem;
+}
+
+.cmp-meter-label {
+  font-weight: 600;
+  color: #1c2430;
+}
+
+.cmp-meter-note {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #15803d;
+}
+
+.cmp-meter-track {
+  display: flex;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #e2e8f0;
+  gap: 2px;
+}
+
+.cmp-meter-a {
+  background: #0b5fff;
+  transition: width 0.35s ease;
+}
+
+.cmp-meter-b {
+  background: #d9a400;
+  transition: width 0.35s ease;
+}
+
+.cmp-meter-sub {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.3rem;
+  font-size: 0.8rem;
+  color: #55606e;
+}
+
+@media (max-width: 768px) {
+  .cmp-controls,
+  .cmp-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cmp-swap {
+    margin: 0 auto;
+  }
 }
